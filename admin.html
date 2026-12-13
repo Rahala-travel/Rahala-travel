@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0a0e17">
+  <title>لوحة الإدارة | رحّالة عبر التاريخ</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-page">
+  <main>
+    <section class="admin-login-page" id="login-screen">
+      <form class="admin-login admin-login-card" id="login-form">
+        <p class="admin-eyebrow">RAHALA / ADMIN</p>
+        <h1>تسجيل دخول الإدارة</h1>
+        <p class="admin-login__subtitle">سجّل الدخول بالبريد الإلكتروني وكلمة المرور.</p>
+        <label class="form-label" for="login-email">البريد الإلكتروني</label>
+        <input class="form-input" id="login-email" name="email" type="email" autocomplete="username" required>
+        <label class="form-label" for="login-password">كلمة المرور</label>
+        <input class="form-input" id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <p class="admin-login__error" id="login-error" role="alert" hidden></p>
+        <button class="btn btn--primary" id="login-submit" type="submit">دخول</button>
+        <p class="admin-login__subtitle" id="setup-message" role="status" hidden></p>
+      </form>
+    </section>
+
+    <section class="admin-dashboard admin-layout" id="admin-app" hidden>
+      <aside class="admin-sidebar">
+        <div class="admin-brand">
+          <span class="admin-brand__mark">RH</span>
+          <div><strong>رحّالة عبر التاريخ</strong><small>إدارة المحتوى</small></div>
+        </div>
+        <nav class="admin-nav" aria-label="أقسام لوحة الإدارة">
+          <button type="button" class="admin-nav__item is-active" data-section="overview"><span>◈</span> نظرة عامة</button>
+          <button type="button" class="admin-nav__item" data-section="posts"><span>▤</span> المقالات</button>
+          <button type="button" class="admin-nav__item" data-section="books"><span>▣</span> الكتب</button>
+          <button type="button" class="admin-nav__item" data-section="trips"><span>⌖</span> الرحلات</button>
+          <button type="button" class="admin-nav__item" data-section="destinations"><span>◎</span> الوجهات</button>
+          <button type="button" class="admin-nav__item" data-section="ticker"><span>≋</span> شريط الأخبار</button>
+          <button type="button" class="admin-nav__item" data-section="ads"><span>▷</span> الإعلانات</button>
+          <button type="button" class="admin-nav__item" data-section="settings"><span>⚙</span> إعدادات الموقع</button>
+        </nav>
+        <button type="button" class="admin-sidebar__back" id="logout-button">تسجيل الخروج</button>
+      </aside>
+
+      <section class="admin-main">
+        <header class="admin-main__header">
+          <div>
+            <p class="admin-eyebrow">RAHALA / CONTROL CENTER</p>
+            <h1 id="page-title">نظرة عامة</h1>
+            <p id="user-email"></p>
+          </div>
+        </header>
+        <div id="section-content" aria-live="polite"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog class="admin-dialog" id="record-dialog" aria-labelledby="dialog-title">
+    <form class="admin-dialog__form" id="record-form">
+      <header class="admin-dialog__header">
+        <h2 id="dialog-title"></h2>
+        <button type="button" class="admin-close" id="dialog-close" aria-label="إغلاق">×</button>
+      </header>
+      <div id="dialog-fields"></div>
+      <div class="admin-form-actions">
+        <button class="btn btn--primary" type="submit" id="save-record">حفظ ونشر</button>
+        <button class="admin-secondary-button" type="button" id="dialog-cancel">إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <video id="video-metadata" hidden preload="metadata" playsinline></video>
+  <div class="admin-toast" id="admin-toast" role="status" aria-live="polite"></div>
+
+  <script src="js/supabase-config.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</body>
+</html>
