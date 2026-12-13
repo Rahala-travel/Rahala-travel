@@ -1,4 +1,4 @@
 window.RAHALA_SUPABASE_CONFIG = Object.freeze({
-  url: 'SUPABASE_URL',
-  anonKey: 'SUPABASE_ANON_KEY'
+  url: 'https://mxzrsoxzmvajvsqxcudp.supabase.co',
+  anonKey: 'sb_publishable_qzHMrKGixWWKvjIY7drorw_kSP53C6D'
 });
