@@ -1,0 +1,8 @@
+.env
+.env.*
+scripts/
+supabase/
+post fas/
+.github/
+node_modules/
+*.md
