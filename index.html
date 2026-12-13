@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
+  <script>
+    if (location.hostname.endsWith("github.io")) {
+      const path = location.pathname.replace(/^\/Rahala-travel(?=\/|$)/, "") || "/";
+      location.replace("https://rahala-travel.vercel.app" + path + location.search + location.hash);
+    }
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -19,7 +25,7 @@
   <meta name="geo.country" content="EG">
 
   <!-- Canonical -->
-  <link rel="canonical" href="https://rahala-travel.github.io/Rahala-travel/">
+  <link rel="canonical" href="https://rahala-travel.vercel.app/">
 
   <!-- Warm up the CDN used by the optional Supabase client. -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -27,11 +33,11 @@
   <!-- Open Graph / Facebook / WhatsApp / Messenger / Telegram / LinkedIn -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="رحالة عبر التاريخ">
-  <meta property="og:url" content="https://rahala-travel.github.io/Rahala-travel/">
+  <meta property="og:url" content="https://rahala-travel.vercel.app/">
   <meta property="og:title" content="رحالة عبر التاريخ | شركة سياحة وتوعية أثرية">
   <meta property="og:description" content="رحالة عبر التاريخ - شركة سياحة وتوعية أثرية في مصر، متخصصة في السفر والرحلات والجولات التاريخية والأثرية داخل مصر.">
-  <meta property="og:image" content="https://rahala-travel.github.io/Rahala-travel/images/logo.jpg">
-  <meta property="og:image:secure_url" content="https://rahala-travel.github.io/Rahala-travel/images/logo.jpg">
+  <meta property="og:image" content="https://rahala-travel.vercel.app/images/logo.jpg">
+  <meta property="og:image:secure_url" content="https://rahala-travel.vercel.app/images/logo.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
@@ -42,7 +48,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="رحالة عبر التاريخ | شركة سياحة وتوعية أثرية">
   <meta name="twitter:description" content="رحالة عبر التاريخ - شركة سياحة وتوعية أثرية في مصر، متخصصة في السفر والرحلات والجولات التاريخية والأثرية داخل مصر.">
-  <meta name="twitter:image" content="https://rahala-travel.github.io/Rahala-travel/images/logo.jpg">
+  <meta name="twitter:image" content="https://rahala-travel.vercel.app/images/logo.jpg">
 
   <!-- Structured Data: Schema.org Travel Agency -->
   <script type="application/ld+json">
@@ -51,9 +57,9 @@
     "@type": "TravelAgency",
     "name": "رحالة عبر التاريخ",
     "alternateName": ["رحالة", "Rahala", "Rahala Through History", "شركة سياحة وتوعية أثرية"],
-    "url": "https://rahala-travel.github.io/Rahala-travel/",
-    "image": "https://rahala-travel.github.io/Rahala-travel/images/logo.jpg",
-    "logo": "https://rahala-travel.github.io/Rahala-travel/images/logo.jpg",
+    "url": "https://rahala-travel.vercel.app/",
+    "image": "https://rahala-travel.vercel.app/images/logo.jpg",
+    "logo": "https://rahala-travel.vercel.app/images/logo.jpg",
     "description": "رحالة عبر التاريخ - شركة سياحة وتوعية أثرية في مصر، متخصصة في السفر والرحلات والجولات التاريخية والأثرية داخل مصر.",
     "inLanguage": ["ar-EG", "en"],
     "address": {
@@ -62,7 +68,7 @@
     },
     "areaServed": "Egypt",
     "sameAs": [
-      "https://rahala-travel.github.io/Rahala-travel/"
+      "https://rahala-travel.vercel.app/"
     ]
   }
   </script>
@@ -74,15 +80,15 @@
     "@type": "WebSite",
     "name": "رحالة عبر التاريخ",
     "alternateName": "Rahhala Through History",
-    "url": "https://rahala-travel.github.io/Rahala-travel/",
+    "url": "https://rahala-travel.vercel.app/",
     "publisher": {
       "@type": "Organization",
       "name": "رحالة عبر التاريخ",
       "alternateName": "Rahhala Through History",
-      "url": "https://rahala-travel.github.io/Rahala-travel/",
+      "url": "https://rahala-travel.vercel.app/",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://rahala-travel.github.io/Rahala-travel/images/logo.jpg"
+        "url": "https://rahala-travel.vercel.app/images/logo.jpg"
       }
     }
   }
