@@ -40,6 +40,29 @@ const translations = {
     latest_posts_subtitle: "إضاءات معرفية وتوثيقية تسرد حكايات الحضارة وتراث مصر الخالد عبر العصور.",
     btn_view_all_blog: "تصفح كافة المقالات",
     btn_view_all_blog_text: "تصفح كافة المقالات",
+    home_articles_tag: "من مقالات رحّالة",
+    home_articles_title: "أحدث المقالات",
+    home_books_tag: "مكتبة رحّالة",
+    home_books_title: "أحدث الكتب",
+    home_trips_tag: "رحلات وتجارب رحّالة",
+    home_trips_title: "أحدث الرحلات",
+    btn_all_articles: "كل المقالات",
+    btn_all_books: "كل الكتب",
+    btn_all_trips: "كل الرحلات",
+    articles_page_title: "كل المقالات | رحالة عبر التاريخ",
+    articles_meta_description: "تصفح مقالات رحّالة عبر التاريخ وابحث حسب التصنيف.",
+    books_page_title: "كل الكتب | رحالة عبر التاريخ",
+    books_meta_description: "تصفح كتب ومكتبة رحّالة عبر التاريخ وابحث حسب التصنيف.",
+    trips_page_title: "كل الرحلات | رحالة عبر التاريخ",
+    trips_meta_description: "اكتشف الرحلات والتجارب المنشورة من رحّالة عبر التاريخ.",
+    trips_page_heading: "رحلات وتجارب رحّالة",
+    content_search_label: "بحث في المحتوى",
+    content_search_placeholder: "ابحث بالعنوان أو المحتوى...",
+    content_load_more: "عرض المزيد",
+    content_back_home: "العودة إلى الرئيسية",
+    content_no_search_results: "لا توجد نتائج مطابقة لبحثك.",
+    content_loading: "جاري تحميل المحتوى...",
+    trips_empty: "لا توجد رحلات منشورة حالياً.",
     blog_tag: "مقالات التراث والتوعية الأثرية",
     blog_title: "مقالات رحّالة عبر التاريخ",
     blog_subtitle: "موسوعة مقالات متخصصة مصنفة عبر عصور رئيسية وتصنيفات لغوية ترسم ملامح الهوية والتاريخ المصري والأوروبي.",
@@ -372,6 +395,29 @@ const translations = {
     latest_posts_subtitle: "Illuminating articles narrating the stories and timeless legacy of Egyptian civilization.",
     btn_view_all_blog: "Browse All Articles",
     btn_view_all_blog_text: "Browse All Articles",
+    home_articles_tag: "From Rahala's Journal",
+    home_articles_title: "Latest Articles",
+    home_books_tag: "Rahala Library",
+    home_books_title: "Latest Books",
+    home_trips_tag: "Rahala Journeys",
+    home_trips_title: "Latest Trips",
+    btn_all_articles: "All Articles",
+    btn_all_books: "All Books",
+    btn_all_trips: "All Trips",
+    articles_page_title: "All Articles | Rahala Through History",
+    articles_meta_description: "Browse Rahala Through History articles and search by category.",
+    books_page_title: "All Books | Rahala Through History",
+    books_meta_description: "Browse the Rahala Through History library and search by category.",
+    trips_page_title: "All Trips | Rahala Through History",
+    trips_meta_description: "Discover published trips and experiences from Rahala Through History.",
+    trips_page_heading: "Rahala Trips & Experiences",
+    content_search_label: "Search content",
+    content_search_placeholder: "Search titles or content...",
+    content_load_more: "Load more",
+    content_back_home: "Back to home",
+    content_no_search_results: "No results match your search.",
+    content_loading: "Loading content...",
+    trips_empty: "There are no published trips right now.",
     blog_tag: "Heritage & Archaeological Articles",
     blog_title: "Rahala Through History Articles",
     blog_subtitle: "Specialized articles categorized across main eras and language topics defining Egyptian and European identity and history.",
@@ -1009,17 +1055,18 @@ document.addEventListener('DOMContentLoaded', () => {
   initScrollAnimations();
   initDestinationFilters();
   initDestinationModal();
-  loadPublicTrips();
+  if (document.getElementById('trips-summary') || document.getElementById('trips-page-grid')) loadPublicTrips();
   initBlogEngine();
+  initStandaloneContentPage();
   initContactForm();
   initScrollTop();
   initCurrentYear();
   initNewsTicker();
   handleOpenBookLink();
   initInterstitialAd();
-  // Kick off the Supabase-backed article load immediately — no artificial delay.
-  // The grid shows a "loading" state until this resolves, then swaps in articles.
-  loadBlogData();
+  if (document.getElementById('blog-featured') || document.getElementById('blog-grid')) {
+    loadBlogData();
+  }
 });
 
 // Current active language state ('ar' or 'en')
@@ -1084,8 +1131,9 @@ function initLanguage() {
   applySiteSettings();
 
   // Check saved language preference or default to Arabic
-  const savedLang = localStorage.getItem('rahala_lang') || 'ar';
-  setLanguage(savedLang);
+  const requestedLang = new URLSearchParams(window.location.search).get('lang');
+  const savedLang = localStorage.getItem('rahala_lang');
+  setLanguage(requestedLang === 'ar' || requestedLang === 'en' ? requestedLang : (savedLang || 'ar'));
 
   if (langToggleBtn) {
     langToggleBtn.addEventListener('click', () => {
@@ -1127,14 +1175,14 @@ function initLanguage() {
     });
 
     // 5. Update browser document title
-    if (dict.meta_title) {
-      document.title = dict.meta_title;
-    }
+    const pageTitleKey = document.body.dataset.pageTitleKey || 'meta_title';
+    if (dict[pageTitleKey]) document.title = dict[pageTitleKey];
 
     // 6. Refresh Blog & Latest Posts rendering in the selected language
     if (typeof renderLatestPosts === 'function') {
       renderLatestPosts();
     }
+    if (typeof renderHomeBookShelf === 'function') renderHomeBookShelf();
     if (typeof renderBlogGrid === 'function') {
       const activeFilterBtn = document.querySelector('.blog-filter-btn.active');
       const activeCat = activeFilterBtn ? activeFilterBtn.getAttribute('data-blog-category') : 'all';
@@ -3196,41 +3244,96 @@ function getMergedBookList(activeCategory) {
     }
   });
   if (activeCategory === 'all') {
-    return books.concat(encyclopedia);
+    return sortNewestFirst(books.concat(encyclopedia));
   }
   if (activeCategory === 'history') {
-    return books
+    return sortNewestFirst(books
       .filter(post => post.category === 'history')
-      .concat(encyclopedia.filter(b => historyAuthorKeys.has(b.authorKey)));
+      .concat(encyclopedia.filter(b => historyAuthorKeys.has(b.authorKey))));
   }
-  return books.filter(post => post.category === activeCategory);
+  return sortNewestFirst(books.filter(post => post.category === activeCategory));
+}
+
+function renderHomeBookShelf() {
+  const section = document.getElementById('book-blog');
+  const shelf = document.getElementById('book-shelf');
+  if (!section || !shelf) return;
+
+  const books = sortNewestFirst(getMergedBookList('all')).slice(0, 4);
+  section.hidden = books.length === 0;
+  shelf.innerHTML = books.map((book, index) => {
+    const category = getBookBlogCategoryInfo(book.category, currentLang);
+    const title = currentLang === 'ar' ? book.titleAr : (book.titleEn || book.titleAr);
+    return `
+      <button type="button" class="home-book-card${index === 0 ? ' home-book-card--featured' : ''}" data-home-book-id="${escapeContentHtml(book.id)}" aria-label="${escapeContentHtml(title)}">
+        <span class="home-book-card__cover"><img src="${escapeContentHtml(book.img || 'images/logo.jpg')}" alt="" loading="lazy"></span>
+        <span class="home-book-card__body">
+          <span class="home-book-card__category">${escapeContentHtml(category.label)}</span>
+          <strong>${escapeContentHtml(title)}</strong>
+        </span>
+      </button>`;
+  }).join('');
+
+  shelf.querySelectorAll('[data-home-book-id]').forEach(card => {
+    card.addEventListener('click', () => openBookContent(card.getAttribute('data-home-book-id')));
+  });
+}
+
+function openBookContent(bookId) {
+  const books = getMergedBookList('all');
+  const book = books.find(item => item.id === bookId);
+  if (!book) return;
+  if (book.pdfUrl) openPdfReader(bookId);
+  else openArticleReader(bookId, books, true);
+}
+
+function loadPublicBooks(activeCategory = 'all') {
+  if (publicBooksLoadPromise || typeof DataService === 'undefined' || !DataService.getPublishedBooks) return;
+  publicBooksLoadPromise = DataService.getPublishedBooks().then(books => {
+    if (Array.isArray(books)) supabaseBooksCache = books;
+    renderHomeBookShelf();
+    const selected = document.querySelector('[data-book-category].active')?.dataset.bookCategory || activeCategory;
+    if (document.getElementById('book-blog-grid')) renderBookBlogGrid(selected);
+  }).catch(error => {
+    console.warn('[Books] Could not load published books:', error.message);
+  });
 }
 
 function renderBookBlogGrid(activeCategory = 'all') {
   const container = document.getElementById('book-blog-grid');
-  if (!container) return;
   const isAr = currentLang === 'ar';
+  const isBooksPage = getContentPageType() === 'books';
+  const query = isBooksPage ? getContentSearchQuery() : '';
+  if (!container) {
+    renderHomeBookShelf();
+    loadPublicBooks(activeCategory);
+    return;
+  }
   if (activeCategory === 'encyclopedia') {
-    if (activeEncyclopediaAuthor) {
+    if (isBooksPage && query) {
+      const books = getMergedBookList('all')
+        .filter(book => book.category === 'encyclopedia' && matchesContentSearch(book, query));
+      renderPaginatedBookCards(container, books, isAr);
+    } else if (activeEncyclopediaAuthor) {
       renderEncyclopediaAuthorBooks(container, activeEncyclopediaAuthor, isAr);
     } else {
       renderEncyclopediaAuthorsList(container, isAr);
+      if (isBooksPage) updateContentLoadMore('books', 0, 0);
     }
+    loadPublicBooks(activeCategory);
     return;
   }
-  const localBooks = getMergedBookList(activeCategory);
-  renderBookBlogCards(container, localBooks, isAr);
-  if (!publicBooksLoadPromise && typeof DataService !== 'undefined' && DataService.getPublishedBooks) {
-    publicBooksLoadPromise = DataService.getPublishedBooks().then(books => {
-      if (Array.isArray(books)) {
-        supabaseBooksCache = books;
-        const selected = document.querySelector('[data-book-category].active')?.dataset.bookCategory || activeCategory;
-        renderBookBlogGrid(selected);
-      }
-    }).catch(error => {
-      console.warn('[Books] Could not load published books:', error.message);
-    });
-  }
+  const books = getMergedBookList(activeCategory)
+    .filter(book => matchesContentSearch(book, query));
+  if (isBooksPage) renderPaginatedBookCards(container, books, isAr);
+  else renderBookBlogCards(container, books, isAr);
+  loadPublicBooks(activeCategory);
+}
+
+function renderPaginatedBookCards(container, books, isAr) {
+  const visible = books.slice(0, visibleBookCount);
+  renderBookBlogCards(container, visible, isAr);
+  updateContentLoadMore('books', books.length, visible.length);
 }
 
 function renderEncyclopediaAuthorsList(container, isAr) {
@@ -3289,7 +3392,11 @@ function renderEncyclopediaAuthorBooks(container, authorKey, isAr) {
   grid.className = 'blog__grid';
   grid.style.gridColumn = '1 / -1';
   container.appendChild(grid);
-  renderBookBlogCards(grid, books, isAr);
+  const isBooksPage = getContentPageType() === 'books';
+  const query = isBooksPage ? getContentSearchQuery() : '';
+  const filtered = books.filter(book => matchesContentSearch(book, query));
+  if (isBooksPage) renderPaginatedBookCards(grid, filtered, isAr);
+  else renderBookBlogCards(grid, filtered, isAr);
 }
 
 function renderBookBlogCards(container, posts, isAr) {
@@ -3308,16 +3415,21 @@ function renderBookBlogCards(container, posts, isAr) {
     return `<article class="book-pdf-card book-pdf-card--no-pdf" data-book-post-id="${pdfId}"><div class="book-pdf-card__icon book-pdf-card__icon--text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><div class="book-pdf-card__info"><span class="book-pdf-card__badge ${category.badgeClass}"><span>${category.icon}</span> ${category.label}</span><h3 class="book-pdf-card__title">${escapeContentHtml(title)}</h3><p class="book-pdf-card__author">${escapeContentHtml(post.authorAr || (isAr ? 'رحّالة عبر التاريخ' : 'Rahala Through History'))}</p></div><div class="book-pdf-card__actions"><button type="button" class="book-pdf-card__btn book-pdf-card__btn--read" data-book-post-id="${pdfId}" title="${isAr ? 'اقرأ المحتوى' : 'Read Content'}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>${isAr ? 'قراءة' : 'Read'}</span></button><button type="button" class="book-pdf-card__btn book-pdf-card__btn--share" data-book-share="${pdfId}" title="${isAr ? 'مشاركة المحتوى' : 'Share Content'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>${isAr ? 'مشاركة' : 'Share'}</span></button></div></article>`;
   }).join('') : `<div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: var(--text-muted);"><p>${isAr ? 'لا توجد منشورات في هذا التصنيف حالياً.' : 'No published content in this category yet.'}</p></div>`;
   container.querySelectorAll('[data-pdf-open]').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); openPdfReader(btn.dataset.pdfOpen); }));
-  container.querySelectorAll('.book-pdf-card--no-pdf [data-book-post-id]').forEach(card => card.addEventListener('click', () => { const pid = card.dataset.bookPostId; const main = getBookBlogPosts(); openArticleReader(pid, (main && main.find(p => p.id === pid)) ? main : getEncyclopediaBooks(), true); }));
+  container.querySelectorAll('.book-pdf-card--no-pdf [data-book-post-id]').forEach(card => card.addEventListener('click', () => { const pid = card.dataset.bookPostId; openArticleReader(pid, getMergedBookList('all'), true); }));
   container.querySelectorAll('[data-book-share]').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); shareBook(btn.dataset.bookShare); }));
 }
 
 function initBookBlog() {
+  if (!document.getElementById('book-blog-grid') && !document.getElementById('book-shelf')) return;
   renderBookBlogGrid('all');
   document.querySelectorAll('[data-book-category]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-book-category]').forEach(item => item.classList.remove('active'));
     button.classList.add('active');
     if (button.dataset.bookCategory !== 'encyclopedia') activeEncyclopediaAuthor = null;
+    if (getContentPageType() === 'books') {
+      visibleBookCount = CONTENT_PAGE_BATCH_SIZE;
+      updateContentLoadMore('books', 0, 0);
+    }
     renderBookBlogGrid(button.dataset.bookCategory || 'all');
   }));
   // Book publish controls moved to Admin Dashboard only
@@ -3402,6 +3514,48 @@ function currentBlogCategory() {
   return btn ? (btn.getAttribute('data-blog-category') || 'all') : 'all';
 }
 
+const CONTENT_PAGE_BATCH_SIZE = 12;
+let visibleArticleCount = CONTENT_PAGE_BATCH_SIZE;
+let visibleBookCount = CONTENT_PAGE_BATCH_SIZE;
+
+function getContentPageType() {
+  return document.body.dataset.contentPage || '';
+}
+
+function getContentSearchQuery() {
+  const input = document.getElementById('content-search');
+  return input ? input.value.trim().toLocaleLowerCase() : '';
+}
+
+function matchesContentSearch(item, query) {
+  if (!query) return true;
+  const searchable = [
+    item.titleAr, item.titleEn, item.excerptAr, item.excerptEn,
+    item.contentAr, item.contentEn, item.authorAr, item.authorEn,
+    item.author, item.descAr, item.descEn, item.tagAr, item.tagEn
+  ].filter(Boolean).join(' ').toLocaleLowerCase();
+  return searchable.includes(query);
+}
+
+function updateContentLoadMore(type, total, visible) {
+  const button = document.getElementById(`${type}-load-more`);
+  if (!button) return;
+  button.hidden = visible >= total;
+  button.textContent = translations[currentLang].content_load_more;
+}
+
+function getPublicationTimestamp(item) {
+  const publishedAt = Number(item && item.publishedAt);
+  if (Number.isFinite(publishedAt) && publishedAt > 0) return publishedAt;
+  const date = String(item && item.date || '');
+  const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00Z` : date);
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
+function sortNewestFirst(items) {
+  return items.sort((a, b) => getPublicationTimestamp(b) - getPublicationTimestamp(a));
+}
+
 // Paint the previous visit's articles straight from localStorage so returning
 // visitors see content instantly, before Supabase answers. loadBlogData() then
 // replaces them with the fresh copy.
@@ -3422,6 +3576,7 @@ function getMergedBlogPosts() {
     id: 'fb-' + post.fbId,
     category: post.category || 'ancient',
     date: post.date || (post.createdTime ? post.createdTime.slice(0, 10) : ''),
+    publishedAt: post.publishedAt || 0,
     authorAr: post.authorAr || 'رحّالة عبر التاريخ',
     authorEn: post.authorEn || 'Rahala Through History',
     readTimeAr: post.readTimeAr || '4 دقائق قراءة',
@@ -3450,6 +3605,7 @@ function getMergedBlogPosts() {
       category: a.category || 'ancient',
       date: a.date || '',
       dateOriginal: a.dateOriginal || '',
+      publishedAt: a.publishedAt || 0,
       authorAr: a.authorAr || 'رحّالة عبر التاريخ',
       authorEn: a.authorEn || 'Rahala Through History',
       readTimeAr: a.readTimeAr || '4 دقائق قراءة',
@@ -3468,10 +3624,7 @@ function getMergedBlogPosts() {
     else merged.push(article);
     seen.add(a.id);
   });
-  // Newest first, so a freshly imported article lands at the top of the grid and
-  // inside the "latest posts" section instead of being appended to the end.
-  merged.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-  return merged;
+  return sortNewestFirst(merged);
 }
 
 // Public Supabase posts, with a local cache fallback.
@@ -3559,61 +3712,43 @@ function refreshBlogGrid() {
 // 14. RENDER LATEST POSTS SECTION
 // --------------------------------------------------------------------------
 function renderLatestPosts() {
-  const container = document.getElementById('latest-posts-grid');
-  if (!container) return;
+  const section = document.getElementById('blog');
+  const featured = document.getElementById('blog-featured');
+  const cards = document.getElementById('blog-latest-grid');
+  if (!section || !featured || !cards) return;
 
   const posts = getMergedBlogPosts();
-  // Take top 3 most recent posts
-  const latest = posts.slice(0, 3);
   const isAr = currentLang === 'ar';
+  section.hidden = posts.length === 0;
+  if (!posts.length) {
+    featured.innerHTML = '';
+    cards.innerHTML = '';
+    return;
+  }
 
-  container.innerHTML = latest.map(post => {
-    const catInfo = getCategoryInfo(post.category, currentLang);
-    const title = isAr ? post.titleAr : (post.titleEn || post.titleAr);
-    const excerpt = isAr ? post.excerptAr : (post.excerptEn || post.excerptAr);
-    const author = isAr ? (post.authorAr || 'رحّالة عبر التاريخ') : (post.authorEn || 'Rahala Through History');
-    const readTime = isAr ? (post.readTimeAr || '4 دقائق قراءة') : (post.readTimeEn || '4 min read');
-    const formattedDate = formatArticleDate(post.date, currentLang);
+  const categoryHtml = post => {
+    const category = getCategoryInfo(post.category, currentLang);
+    return `<span class="article-badge ${category.badgeClass}"><span>${category.icon}</span><span>${escapeContentHtml(category.label)}</span></span>`;
+  };
+  const titleOf = post => escapeContentHtml(isAr ? post.titleAr : (post.titleEn || post.titleAr));
+  const imageOf = post => escapeContentHtml(post.img || 'images/logo.jpg');
 
-    return `
-      <article class="blog-card" data-post-id="${post.id}" data-reveal="fade-up">
-        <div class="blog-card__media">
-          <img src="${post.img}" alt="${title}" loading="lazy">
-          <span class="article-badge ${catInfo.badgeClass}">
-            <span>${catInfo.icon}</span>
-            <span>${catInfo.label}</span>
-          </span>
-        </div>
-        <div class="blog-card__body">
-          <div>
-            <div class="blog-card__meta">
-              <span class="blog-card__meta-item">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>${formattedDate}</span>
-              </span>
-              <span class="blog-card__meta-item">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                <span>${readTime}</span>
-              </span>
-            </div>
-            <h3 class="blog-card__title">${title}</h3>
-            <p class="blog-card__excerpt">${excerpt}</p>
-          </div>
-          <div class="blog-card__btn">
-            <span>${isAr ? 'اقرأ المقال بالكامل' : 'Read Full Article'}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join('');
+  featured.innerHTML = `
+    <button type="button" class="home-feature-card" data-home-article-id="${escapeContentHtml(posts[0].id)}" aria-label="${titleOf(posts[0])}">
+      <img src="${imageOf(posts[0])}" alt="" loading="lazy">
+      <span class="home-feature-card__overlay">
+        <span class="home-feature-card__meta">${categoryHtml(posts[0])}<span>${escapeContentHtml(formatArticleDate(posts[0].date, currentLang))}</span></span>
+        <strong>${titleOf(posts[0])}</strong>
+      </span>
+    </button>`;
+  cards.innerHTML = posts.slice(1, 4).map(post => `
+    <button type="button" class="home-article-card" data-home-article-id="${escapeContentHtml(post.id)}" aria-label="${titleOf(post)}">
+      <img src="${imageOf(post)}" alt="" loading="lazy">
+      <span class="home-article-card__body">${categoryHtml(post)}<strong>${titleOf(post)}</strong></span>
+    </button>`).join('');
 
-  // Attach click listeners to cards
-  container.querySelectorAll('.blog-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const postId = card.getAttribute('data-post-id');
-      openArticleReader(postId);
-    });
+  document.querySelectorAll('[data-home-article-id]').forEach(card => {
+    card.addEventListener('click', () => openArticleReader(card.getAttribute('data-home-article-id')));
   });
 }
 
@@ -3652,21 +3787,29 @@ function renderBlogGrid(activeCategory = 'all') {
   const container = document.getElementById('blog-grid');
   if (!container) return;
 
-  const posts = getMergedBlogPosts();
-  const filtered = (activeCategory === 'all') 
-    ? posts 
-    : posts.filter(p => p.category === activeCategory);
-
   const isAr = currentLang === 'ar';
+  const isArticlesPage = getContentPageType() === 'articles';
+  const query = isArticlesPage ? getContentSearchQuery() : '';
+  const posts = getMergedBlogPosts();
+  const categoryFiltered = activeCategory === 'all'
+    ? posts
+    : posts.filter(post => post.category === activeCategory);
+  const filtered = isArticlesPage
+    ? categoryFiltered.filter(post => matchesContentSearch(post, query))
+    : categoryFiltered;
+  const visible = isArticlesPage ? filtered.slice(0, visibleArticleCount) : filtered;
 
   if (filtered.length === 0) {
-    container.innerHTML = renderBlogStatus();
+    container.innerHTML = isArticlesPage && query
+      ? `<div class="content-empty" style="grid-column:1/-1">${translations[currentLang].content_no_search_results}</div>`
+      : renderBlogStatus();
     const retryBtn = container.querySelector('[data-blog-retry]');
     if (retryBtn) retryBtn.addEventListener('click', () => retryBlogData());
+    if (isArticlesPage) updateContentLoadMore('articles', 0, 0);
     return;
   }
 
-  container.innerHTML = filtered.map(post => {
+  container.innerHTML = visible.map(post => {
     const catInfo = getCategoryInfo(post.category, currentLang);
     const title = isAr ? post.titleAr : (post.titleEn || post.titleAr);
     const excerpt = isAr ? post.excerptAr : (post.excerptEn || post.excerptAr);
@@ -3714,6 +3857,7 @@ function renderBlogGrid(activeCategory = 'all') {
       openArticleReader(postId);
     });
   });
+  if (isArticlesPage) updateContentLoadMore('articles', filtered.length, visible.length);
 }
 
 // --------------------------------------------------------------------------
@@ -3728,6 +3872,7 @@ function initBlogCategories() {
       btn.classList.add('active');
 
       const cat = btn.getAttribute('data-blog-category') || 'all';
+      if (getContentPageType() === 'articles') visibleArticleCount = CONTENT_PAGE_BATCH_SIZE;
       renderBlogGrid(cat);
     });
   });
@@ -3945,7 +4090,7 @@ async function startPdfJsReader(url) {
 }
 
 function openPdfReader(postId) {
-  const post = getBookBlogPosts().find(p => p.id === postId) || getEncyclopediaBooks().find(p => p.id === postId);
+  const post = getMergedBookList('all').find(p => p.id === postId);
   if (!post || !post.pdfUrl) return;
   const isAr = currentLang === 'ar';
   const title = isAr ? post.titleAr : (post.titleEn || post.titleAr);
@@ -4061,7 +4206,7 @@ async function copyToClipboard(text) {
 }
 
 async function shareBook(postId) {
-  const post = (getBookBlogPosts() || []).find(p => p.id === postId) || getEncyclopediaBooks().find(p => p.id === postId);
+  const post = getMergedBookList('all').find(p => p.id === postId);
   if (!post) return;
   const isAr = currentLang === 'ar';
   const title = isAr ? (post.titleAr || post.titleEn) : (post.titleEn || post.titleAr);
@@ -4111,15 +4256,10 @@ function handleOpenBookLink() {
   const params = new URLSearchParams(window.location.search);
   const bookId = params.get('book');
   if (!bookId) return;
-  const posts = getBookBlogPosts() || [];
-  let post = posts.find(p => p && p.id === bookId);
-  let fromEncyclopedia = false;
-  if (!post) {
-    post = getEncyclopediaBooks().find(b => b && b.id === bookId);
-    fromEncyclopedia = !!post;
-  }
+  const posts = getMergedBookList('all');
+  const post = posts.find(p => p && p.id === bookId);
   if (!post) return;
-  const isAr = currentLang === 'ar';
+  const fromEncyclopedia = post.category === 'encyclopedia';
 
   // Show the book's category so the target card is visible.
   const category = activateBookCategory(post.category);
@@ -4179,6 +4319,40 @@ function initBlogEngine() {
   initArticleReaderModal();
   initPdfReaderModal();
   initBookBlog();
+}
+
+function initStandaloneContentPage() {
+  const pageType = getContentPageType();
+  const search = document.getElementById('content-search');
+  if (search) {
+    search.addEventListener('input', () => {
+      if (pageType === 'articles') {
+        visibleArticleCount = CONTENT_PAGE_BATCH_SIZE;
+        renderBlogGrid(currentBlogCategory());
+      } else if (pageType === 'books') {
+        visibleBookCount = CONTENT_PAGE_BATCH_SIZE;
+        const category = document.querySelector('[data-book-category].active')?.dataset.bookCategory || 'all';
+        renderBookBlogGrid(category);
+      }
+    });
+  }
+
+  const articleMore = document.getElementById('articles-load-more');
+  if (articleMore) {
+    articleMore.addEventListener('click', () => {
+      visibleArticleCount += CONTENT_PAGE_BATCH_SIZE;
+      renderBlogGrid(currentBlogCategory());
+    });
+  }
+
+  const bookMore = document.getElementById('books-load-more');
+  if (bookMore) {
+    bookMore.addEventListener('click', () => {
+      visibleBookCount += CONTENT_PAGE_BATCH_SIZE;
+      const category = document.querySelector('[data-book-category].active')?.dataset.bookCategory || 'all';
+      renderBookBlogGrid(category);
+    });
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -4293,39 +4467,91 @@ let publicTripsCache = [];
 let publicTripsLoadPromise = null;
 
 function renderPublicTrips(trips) {
-  const grid = document.querySelector('#experiences .experiences__grid');
-  if (!grid) return;
-  grid.querySelectorAll('[data-supabase-trip]').forEach(card => card.remove());
-  if (!Array.isArray(trips) || trips.length === 0) return;
+  const sortedTrips = Array.isArray(trips) ? sortNewestFirst(trips.slice()) : [];
+  renderHomeTripsSummary(sortedTrips);
+  renderTripsPage(sortedTrips);
+}
 
-  const cards = trips.map(trip => {
-    const title = currentLang === 'en' ? (trip.titleEn || trip.titleAr) : trip.titleAr;
-    const description = currentLang === 'en' ? (trip.descEn || trip.descAr) : trip.descAr;
-    let imageUrl = '';
-    try {
-      const url = new URL(trip.img || '', window.location.href);
-      if (url.protocol === 'http:' || url.protocol === 'https:') imageUrl = url.href;
-    } catch (error) {}
-    const icon = imageUrl
-      ? `<img src="${escapeContentHtml(imageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-7-11a7 7 0 0 1 14 0c0 6.5-7 11-7 11z"/><circle cx="12" cy="10" r="2"/></svg>';
-    return `<article class="exp-card" data-supabase-trip="${escapeContentHtml(trip.id)}">
-      <div class="exp-card__icon">${icon}</div>
-      <h3 class="exp-card__title">${escapeContentHtml(title)}</h3>
-      <p class="exp-card__desc">${escapeContentHtml(description)}</p>
+function getTripImageUrl(trip) {
+  try {
+    const url = new URL(trip.img || 'images/logo.jpg', window.location.href);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : 'images/logo.jpg';
+  } catch (error) {
+    return 'images/logo.jpg';
+  }
+}
+
+function getTripTitle(trip) {
+  return currentLang === 'en' ? (trip.titleEn || trip.titleAr) : trip.titleAr;
+}
+
+function renderHomeTripsSummary(trips) {
+  const section = document.getElementById('trips-summary');
+  const featured = document.getElementById('trips-featured');
+  const cards = document.getElementById('trips-latest-grid');
+  if (!section || !featured || !cards) return;
+
+  section.hidden = trips.length === 0;
+  if (!trips.length) {
+    featured.innerHTML = '';
+    cards.innerHTML = '';
+    return;
+  }
+
+  const renderTag = trip => {
+    const tag = currentLang === 'en' ? (trip.tagEn || trip.tagAr) : (trip.tagAr || trip.tagEn);
+    return tag ? `<span class="article-badge">${escapeContentHtml(tag)}</span>` : '';
+  };
+  const latest = trips[0];
+  const latestTitle = getTripTitle(latest);
+  featured.innerHTML = `
+    <article class="home-feature-card trip-feature-card">
+      <img src="${escapeContentHtml(getTripImageUrl(latest))}" alt="" loading="lazy">
+      <span class="home-feature-card__overlay">
+        <span class="home-feature-card__meta">${renderTag(latest)}<span>${escapeContentHtml(formatArticleDate(latest.date, currentLang))}</span></span>
+        <strong>${escapeContentHtml(latestTitle)}</strong>
+        <span class="home-feature-card__description">${escapeContentHtml(currentLang === 'en' ? (latest.descEn || latest.descAr) : latest.descAr)}</span>
+      </span>
+    </article>`;
+  cards.innerHTML = trips.slice(1, 4).map(trip => `
+    <article class="home-trip-card">
+      <img src="${escapeContentHtml(getTripImageUrl(trip))}" alt="" loading="lazy">
+      <span class="home-trip-card__body">${renderTag(trip)}<strong>${escapeContentHtml(getTripTitle(trip))}</strong></span>
+    </article>`).join('');
+}
+
+function renderTripsPage(trips) {
+  const container = document.getElementById('trips-page-grid');
+  if (!container) return;
+  if (!trips.length) {
+    container.innerHTML = `<p class="content-empty">${translations[currentLang].trips_empty}</p>`;
+    return;
+  }
+  container.innerHTML = trips.map(trip => {
+    const title = getTripTitle(trip);
+    const description = currentLang === 'en' ? (trip.descEn || trip.descAr) : (trip.descAr || trip.descEn);
+    const tag = currentLang === 'en' ? (trip.tagEn || trip.tagAr) : (trip.tagAr || trip.tagEn);
+    return `<article class="trip-list-card">
+      <img src="${escapeContentHtml(getTripImageUrl(trip))}" alt="" loading="lazy">
+      <div class="trip-list-card__body">
+        ${tag ? `<span class="home-book-card__category">${escapeContentHtml(tag)}</span>` : ''}
+        <h2>${escapeContentHtml(title)}</h2>
+        <p>${escapeContentHtml(description)}</p>
+        <time datetime="${escapeContentHtml(trip.date || '')}">${escapeContentHtml(formatArticleDate(trip.date, currentLang))}</time>
+      </div>
     </article>`;
   }).join('');
-  grid.insertAdjacentHTML('beforeend', cards);
 }
 
 function loadPublicTrips() {
   if (publicTripsLoadPromise || typeof DataService === 'undefined' || !DataService.getTrips) return;
   publicTripsLoadPromise = DataService.getTrips().then(trips => {
-    if (!Array.isArray(trips)) return;
-    publicTripsCache = trips;
+    publicTripsCache = Array.isArray(trips) ? sortNewestFirst(trips.slice()) : [];
     renderPublicTrips(publicTripsCache);
   }).catch(error => {
     console.warn('[Trips] Could not load published trips:', error.message);
+    publicTripsCache = [];
+    renderPublicTrips(publicTripsCache);
   });
 }
 

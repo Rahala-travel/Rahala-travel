@@ -109,11 +109,12 @@ const DataService = (() => {
   }
 
   function mapPost(row) {
-    const { date } = toDateParts(row.published_at);
+    const { date, timestamp } = toDateParts(row.published_at);
     return {
       id: String(row.id),
       category: row.category || 'ancient',
       date,
+      publishedAt: timestamp,
       authorAr: row.author || 'رحّالة عبر التاريخ',
       authorEn: row.author || 'Rahala Through History',
       readTimeAr: '4 دقائق قراءة',
@@ -234,17 +235,22 @@ const DataService = (() => {
     try {
       const rows = await getRows('trips', 'published_at');
       if (!rows) return null;
-      return rows.map(row => ({
-        id: String(row.id),
-        titleAr: row.title_ar || '',
-        titleEn: row.title_en || row.title_ar || '',
-        descAr: row.description_ar || '',
-        descEn: row.description_en || row.description_ar || '',
-        tagAr: row.tag_ar || '',
-        tagEn: row.tag_en || row.tag_ar || '',
-        img: row.image_url || '',
-        highlights: Array.isArray(row.highlights) ? row.highlights : []
-      }));
+      return rows.map(row => {
+        const { date, timestamp } = toDateParts(row.published_at);
+        return {
+          id: String(row.id),
+          titleAr: row.title_ar || '',
+          titleEn: row.title_en || row.title_ar || '',
+          descAr: row.description_ar || '',
+          descEn: row.description_en || row.description_ar || '',
+          tagAr: row.tag_ar || '',
+          tagEn: row.tag_en || row.tag_ar || '',
+          img: row.image_url || '',
+          date,
+          publishedAt: timestamp,
+          highlights: Array.isArray(row.highlights) ? row.highlights : []
+        };
+      });
     } catch (error) {
       console.warn('[DataService] Trips read failed:', error.message);
       return null;
