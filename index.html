@@ -148,15 +148,6 @@
 
       <!-- Action Controls: Language, Theme & CTA -->
       <div class="header__actions">
-        <!-- Admin Content Dashboard -->
-        <button type="button" class="ctrl-btn admin-toggle" id="admin-toggle" aria-label="فتح لوحة التحكم" title="لوحة التحكم / Admin Dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect>
-          </svg>
-          <span>الإدارة</span>
-        </button>
-
         <!-- Prominent Header Blog Button -->
         <a href="#blog" class="btn btn--header-blog" aria-label="Visit Articles / زيارة المقالات" title="مقالات رحّالة عبر التاريخ / Articles">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1683,100 +1674,6 @@
           <iframe id="pdf-reader-iframe" title="PDF Viewer" allowfullscreen hidden></iframe>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ADMIN CONTENT DASHBOARD -->
-  <div class="admin-shell" id="admin-shell" aria-hidden="true" role="dialog" aria-modal="true" aria-label="لوحة إدارة محتوى الموقع">
-    <div class="admin-shell__overlay" id="admin-overlay"></div>
-    <section class="admin-login" id="admin-login" aria-labelledby="admin-login-title" hidden>
-      <button type="button" class="admin-close" id="admin-login-close" aria-label="إغلاق تسجيل الدخول">×</button>
-      <p class="admin-eyebrow">RAHALA / ADMIN</p>
-      <h2 id="admin-login-title">تسجيل دخول الإدارة</h2>
-      <p class="admin-login__subtitle">أدخل بيانات الدخول للوصول إلى لوحة التحكم.</p>
-      <form id="admin-login-form" novalidate>
-        <label class="form-label" for="admin-username">اسم المستخدم</label>
-        <select class="form-select" id="admin-username" name="username" required>
-          <option value="" disabled selected>اختر المستخدم...</option>
-        </select>
-        <label class="form-label" for="admin-password">كلمة المرور</label>
-        <input class="form-input" id="admin-password" name="password" type="password" autocomplete="current-password" required>
-        <p class="admin-login__error" id="admin-login-error" role="alert" hidden>اسم المستخدم أو كلمة المرور غير صحيحة.</p>
-        <button class="btn btn--primary" type="submit">دخول لوحة التحكم</button>
-      </form>
-    </section>
-    <div class="admin-dashboard">
-      <aside class="admin-sidebar">
-        <div class="admin-brand">
-          <span class="admin-brand__mark">RH</span>
-          <div><strong>استوديو رحّالة</strong><small id="admin-user-label">إدارة المحتوى</small></div>
-        </div>
-        <nav class="admin-nav" aria-label="أقسام لوحة التحكم">
-          <button type="button" class="admin-nav__item is-active" data-admin-view="overview"><span>◈</span> نظرة عامة</button>
-          <button type="button" class="admin-nav__item" data-admin-view="content" data-rbac-content><span>▤</span> المحتوى</button>
-          <button type="button" class="admin-nav__item" data-admin-view="facebook" data-rbac-content><span>↥</span> مقالات فيسبوك</button>
-          <button type="button" class="admin-nav__item" data-admin-view="sections" data-rbac-sections><span>◫</span> أقسام الموقع</button>
-          <button type="button" class="admin-nav__item" data-admin-view="settings" data-rbac-settings><span>⚙</span> إعدادات الموقع</button>
-          <button type="button" class="admin-nav__item" data-admin-view="users" data-rbac-users><span>♟</span> إدارة المستخدمين</button>
-        </nav>
-        <button type="button" class="admin-sidebar__back" id="admin-back">← العودة للموقع</button>
-      </aside>
-
-      <section class="admin-main">
-        <header class="admin-main__header">
-          <div><p class="admin-eyebrow">CONTROL CENTER / 01</p><h2 id="admin-view-title">نظرة عامة</h2><p id="admin-view-subtitle">راقب محتوى رحّالة وحدّثه من مكان واحد.</p></div>
-          <button type="button" class="admin-close" id="admin-close" aria-label="إغلاق لوحة التحكم">×</button>
-        </header>
-
-        <div class="admin-view" id="admin-overview-view">
-          <div class="admin-stat-grid">
-            <article class="admin-stat"><span>إجمالي المحتوى</span><strong id="admin-total-count">0</strong><small>سجل قابل للإدارة</small></article>
-            <article class="admin-stat admin-stat--accent"><span>المقالات المنشورة</span><strong id="admin-post-count">0</strong><small>تظهر في المقالات</small></article>
-            <article class="admin-stat"><span>أقسام نشطة</span><strong id="admin-active-sections">0</strong><small>من واجهة الموقع</small></article>
-          </div>
-          <div class="admin-overview-grid">
-            <div class="admin-panel" data-rbac-overview><div class="admin-panel__heading"><h3>إجراءات سريعة</h3><span>QUICK ACTIONS</span></div><div class="admin-quick-actions" data-rbac-content><button type="button" data-admin-create="post">＋ مقال جديد</button><button type="button" data-admin-create="book">＋ كتاب أو مقال معرفي</button><button type="button" data-admin-create="trip">＋ رحلة جديدة</button><button type="button" data-admin-create="announcement">＋ إعلان جديد</button></div></div>
-            <div class="admin-panel admin-panel--note"><span class="admin-note__icon">✦</span><div><h3>مساحة عمل محلية</h3><p>التغييرات تحفظ على هذا المتصفح فوراً وتنعكس على الصفحة العامة عند تحديثها.</p></div></div>
-          </div>
-        </div>
-
-        <div class="admin-view" id="admin-content-view" hidden>
-          <div class="admin-content-heading"><span>CONTENT PUBLISHING</span><h3>نشر المقالات</h3><p>إدارة المقالات والإعلانات والرحلات المنشورة على الموقع.</p></div>
-          <div class="admin-toolbar"><div class="admin-tabs"><button type="button" class="admin-tab is-active" data-admin-type="all">الكل</button><button type="button" class="admin-tab" data-admin-type="post">المقالات</button><button type="button" class="admin-tab" data-admin-type="book">الكتب والمحتوى المعرفي</button><button type="button" class="admin-tab" data-admin-type="trip">الرحلات</button><button type="button" class="admin-tab" data-admin-type="announcement">الإعلانات</button></div><button type="button" class="btn btn--primary admin-add-btn" id="admin-add-record">＋ إضافة محتوى</button></div>
-          <label class="admin-search"><span>⌕</span><input id="admin-search-input" type="search" placeholder="ابحث في المحتوى..." aria-label="البحث في المحتوى"></label>
-          <div class="admin-records" id="admin-records"></div>
-
-          <div class="admin-ticker-section">
-            <div class="admin-ticker-heading"><div><h3>شريط الأخبار (News Ticker)</h3><p class="admin-muted">إدارة عناصر شريط الأخبار المتحرك في أعلى الصفحة. التغييرات تظهر فوراً.</p></div><button type="button" class="btn btn--primary btn--sm" id="admin-add-ticker">＋ إضافة خبر</button></div>
-            <div class="admin-ticker-list" id="admin-ticker-list"></div>
-          </div>
-        </div>
-
-        <div class="admin-view" id="admin-facebook-view" hidden>
-          <div class="admin-content-heading"><span>FACEBOOK IMPORT</span><h3>مقالات فيسبوك قيد المراجعة</h3><p>منشورات الصفحة تُستورد تلقائياً بحالة "قيد المراجعة" ولا تُنشر أبداً تلقائياً. وافق يدوياً على كل مقال لنشره، أو ارفضه.</p></div>
-          <div id="admin-fb-panel"></div>
-        </div>
-
-        <div class="admin-view" id="admin-sections-view" hidden>
-          <div class="admin-panel admin-sections-panel"><div class="admin-panel__heading"><h3>ظهور أقسام الصفحة</h3><span>VISIBILITY</span></div><p class="admin-muted">تحكم في الأقسام التي تظهر للزائر. التغيير يطبق فوراً.</p><div id="admin-section-list"></div></div>
-        </div>
-
-        <div class="admin-view" id="admin-settings-view" hidden>
-          <div class="admin-panel admin-settings-panel">
-            <div class="admin-panel__heading"><div><h3>إعدادات الموقع</h3><p class="admin-muted">عدّل النصوص والصور والوجهات. تحفظ التغييرات على هذا المتصفح وتظهر فوراً.</p></div><span>SITE EDITOR</span></div>
-            <div id="admin-settings-content"></div>
-          </div>
-        </div>
-
-        <div class="admin-view" id="admin-users-view" hidden data-rbac-users>
-          <div class="admin-panel">
-            <div class="admin-panel__heading"><div><h3>إدارة المستخدمين</h3><p class="admin-muted">إضافة وتعديل وحذف مستخدمي لوحة التحكم.</p></div><span>USER MANAGEMENT</span></div>
-            <button type="button" class="btn btn--primary btn--sm" id="admin-add-user" style="margin-bottom:.8rem;">＋ إضافة مستخدم جديد</button>
-            <div id="admin-users-list"></div>
-          </div>
-        </div>
-
-      </section>
     </div>
   </div>
 
