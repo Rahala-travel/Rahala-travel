@@ -8,6 +8,9 @@ const crypto = require('node:crypto');
 const ROOT = path.resolve(__dirname, '..');
 const DRY_RUN = process.argv.includes('--dry-run');
 const REQUEST_TIMEOUT_MS = 60000;
+const MAX_BOOK_TEXT_LENGTH = 20000;
+const MAX_BOOK_ROW_BYTES = 64 * 1024;
+const MAX_INLINE_MEDIA_BYTES = 50 * 1024 * 1024;
 
 function loadDotEnv() {
   const envPath = path.join(ROOT, '.env');
@@ -92,6 +95,24 @@ function firstValue(record, ...keys) {
   return null;
 }
 
+function safeTextField(record, keys, maxLength, id) {
+  for (const key of keys) {
+    const value = record && record[key];
+    if (value === undefined || value === null || value === '') continue;
+    if (typeof value !== 'string') return String(value).slice(0, maxLength);
+    if (/^data:[^,]*;base64,/i.test(value)) {
+      console.warn(`[Migration] Omitted inline base64 field "${key}" for book ${id} (${Buffer.byteLength(value)} bytes).`);
+      continue;
+    }
+    if (value.length > maxLength) {
+      console.warn(`[Migration] Truncated oversized field "${key}" for book ${id} (${value.length} characters; limit ${maxLength}).`);
+      return value.slice(0, maxLength);
+    }
+    return value;
+  }
+  return null;
+}
+
 function isFirebaseStorageUrl(value, bucket, projectId) {
   try {
     const url = new URL(value);
@@ -134,11 +155,58 @@ function encodedStoragePath(objectPath) {
   return objectPath.split('/').map(encodeURIComponent).join('/');
 }
 
-async function copyFirebaseMedia(value, bucket, entity, id, configs) {
-  if (typeof value !== 'string' ||
-      !isFirebaseStorageUrl(value, configs.firebaseStorageBucket, configs.firebaseProjectId)) {
-    return value;
+function getPublicStorageUrl(configs, bucket, objectPath) {
+  return `${configs.supabaseUrl}/storage/v1/object/public/${bucket}/${encodedStoragePath(objectPath)}`;
+}
+
+async function uploadStorageObject(bucket, objectPath, contentType, body, configs, context) {
+  const storageUrl = `${configs.supabaseUrl}/storage/v1/object/${bucket}/${encodedStoragePath(objectPath)}`;
+  const uploadResponse = await fetchWithTimeout(storageUrl, {
+    method: 'POST',
+    headers: {
+      apikey: configs.supabaseSecretKey,
+      Authorization: `Bearer ${configs.supabaseSecretKey}`,
+      'Content-Type': contentType,
+      'x-upsert': 'true'
+    },
+    body
+  });
+  if (!uploadResponse.ok) {
+    throw new Error(`Supabase Storage upload failed for ${context} (${uploadResponse.status}).`);
   }
+  return getPublicStorageUrl(configs, bucket, objectPath);
+}
+
+async function copyFirebaseMedia(value, bucket, entity, id, configs) {
+  if (typeof value !== 'string') return value;
+
+  const inlineMatch = value.match(/^data:([^;,]+);base64,([\s\S]*)$/i);
+  if (inlineMatch) {
+    const contentType = inlineMatch[1].toLowerCase();
+    const allowedTypes = {
+      images: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+      pdfs: ['application/pdf']
+    };
+    if (!allowedTypes[bucket]?.includes(contentType)) {
+      throw new Error(`Inline media for ${entity} ${id} has unsupported type "${contentType}" for bucket ${bucket}.`);
+    }
+    const encoded = inlineMatch[2];
+    const estimatedBytes = Math.floor(encoded.length * 3 / 4);
+    if (estimatedBytes > MAX_INLINE_MEDIA_BYTES) {
+      throw new Error(`Inline media for ${entity} ${id} is above the ${MAX_INLINE_MEDIA_BYTES}-byte safety limit.`);
+    }
+    const file = Buffer.from(encoded, 'base64');
+    const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }[contentType];
+    const hash = crypto.createHash('sha256').update(file).digest('hex');
+    const objectPath = `firebase-import/inline/${hash}.${extension}`;
+    if (DRY_RUN) {
+      console.log(`[Dry run] Would upload inline ${contentType} for ${entity} ${id} (${file.length} bytes).`);
+      return `dry-run://${bucket}/${hash}.${extension}`;
+    }
+    return uploadStorageObject(bucket, objectPath, contentType, file, configs, `${entity} ${id}`);
+  }
+
+  if (!isFirebaseStorageUrl(value, configs.firebaseStorageBucket, configs.firebaseProjectId)) return value;
   if (DRY_RUN) return value;
 
   const objectName = firebaseObjectName(value, configs.firebaseStorageBucket);
@@ -152,22 +220,7 @@ async function copyFirebaseMedia(value, bucket, entity, id, configs) {
 
   const contentType = sourceResponse.headers.get('content-type') || 'application/octet-stream';
   const file = Buffer.from(await sourceResponse.arrayBuffer());
-  const storageUrl = `${configs.supabaseUrl}/storage/v1/object/${bucket}/${encodedStoragePath(destinationPath)}`;
-  const uploadResponse = await fetchWithTimeout(storageUrl, {
-    method: 'POST',
-    headers: {
-      apikey: configs.supabaseSecretKey,
-      Authorization: `Bearer ${configs.supabaseSecretKey}`,
-      'Content-Type': contentType,
-      'x-upsert': 'true'
-    },
-    body: file
-  });
-  if (!uploadResponse.ok) {
-    throw new Error(`Supabase Storage upload failed for ${entity} ${id} (${uploadResponse.status}).`);
-  }
-
-  return `${configs.supabaseUrl}/storage/v1/object/public/${bucket}/${encodedStoragePath(destinationPath)}`;
+  return uploadStorageObject(bucket, destinationPath, contentType, file, configs, `${entity} ${id}`);
 }
 
 async function mapPosts(data, configs) {
@@ -205,46 +258,64 @@ async function mapBooks(data, configs) {
   for (const [key, record] of Object.entries(data)) {
     if (!record || typeof record !== 'object') continue;
     const id = sourceId(record, key);
-    const titleAr = firstValue(record, 'titleAr', 'title_ar', 'title', 'titleEn', 'title_en') || '';
-    const titleEn = firstValue(record, 'titleEn', 'title_en', 'title') || null;
+    const titleAr = safeTextField(record, ['titleAr', 'title_ar', 'title', 'titleEn', 'title_en'], 2000, id);
     if (!titleAr) throw new Error(`Book ${id} has no Arabic title.`);
 
     const cover = firstValue(record, 'img', 'coverUrl', 'cover_url', 'imageUrl');
     const pdf = firstValue(record, 'pdfUrl', 'pdf_url');
     const row = {
       id,
-      title_ar: String(titleAr),
-      title_en: titleEn ? String(titleEn) : null,
-      author: firstValue(record, 'authorAr', 'author', 'authorEn'),
-      description: firstValue(record, 'description', 'excerptAr', 'contentAr'),
+      title_ar: titleAr,
+      title_en: safeTextField(record, ['titleEn', 'title_en', 'title'], 2000, id),
+      author: safeTextField(record, ['authorAr', 'author', 'authorEn'], 2000, id),
+      description: safeTextField(record, ['description', 'excerptAr', 'excerpt_ar', 'excerptEn', 'excerpt_en'], MAX_BOOK_TEXT_LENGTH, id),
       cover_url: await copyFirebaseMedia(cover, 'images', 'books', id, configs),
       pdf_url: await copyFirebaseMedia(pdf, 'pdfs', 'books', id, configs),
-      category: firstValue(record, 'category') || 'history'
+      category: safeTextField(record, ['category'], 200, id) || 'history'
     };
     const publishedAt = asIsoDate(firstValue(record, 'published_at', 'publishedAt', 'date', 'createdAt', 'created_at'));
     if (publishedAt) row.published_at = publishedAt;
+    const rowBytes = Buffer.byteLength(JSON.stringify(row));
+    if (rowBytes > MAX_BOOK_ROW_BYTES) {
+      throw new Error(`Book ${id} maps to ${rowBytes} bytes, above the ${MAX_BOOK_ROW_BYTES}-byte safety limit.`);
+    }
+    if (DRY_RUN) {
+      const descriptionBytes = Buffer.byteLength(row.description || '');
+      console.log(`[Dry run] Book ${id}: ${rowBytes} bytes total; description ${descriptionBytes} bytes.`);
+    }
     rows.push(row);
   }
   return rows;
 }
 
-async function upsertRows(table, rows, configs) {
+async function upsertRows(table, rows, configs, oneAtATime = false) {
   if (!rows.length) return;
   const endpoint = new URL(`${configs.supabaseUrl}/rest/v1/${table}`);
   endpoint.searchParams.set('on_conflict', 'id');
-  const response = await fetchWithTimeout(endpoint, {
-    method: 'POST',
-    headers: {
-      apikey: configs.supabaseSecretKey,
-      Authorization: `Bearer ${configs.supabaseSecretKey}`,
-      'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates,return=minimal'
-    },
-    body: JSON.stringify(rows)
-  });
-  if (!response.ok) {
-    const details = (await response.text()).slice(0, 1000);
-    throw new Error(`Supabase ${table} upsert failed (${response.status}): ${details}`);
+  const batches = oneAtATime ? rows.map(row => [row]) : [rows];
+  for (const batch of batches) {
+    const row = batch[0];
+    let response;
+    try {
+      response = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: {
+          apikey: configs.supabaseSecretKey,
+          Authorization: `Bearer ${configs.supabaseSecretKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(batch)
+      });
+    } catch (error) {
+      const idDetail = oneAtATime ? ` for ${table} id ${row.id}` : '';
+      throw new Error(`Supabase ${table} upsert request failed${idDetail}: ${error.message}`);
+    }
+    if (!response.ok) {
+      const details = (await response.text()).slice(0, 1000);
+      const idDetail = oneAtATime ? ` for ${table} id ${row.id}` : '';
+      throw new Error(`Supabase ${table} upsert failed${idDetail} (${response.status}): ${details}`);
+    }
   }
 }
 
@@ -270,7 +341,7 @@ async function main() {
   }
 
   await upsertRows('posts', posts, configs);
-  await upsertRows('books', books, configs);
+  await upsertRows('books', books, configs, true);
   console.log(`Imported ${posts.length} post(s) and ${books.length} book(s) into Supabase.`);
 }
 
