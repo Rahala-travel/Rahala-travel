@@ -1009,6 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initScrollAnimations();
   initDestinationFilters();
   initDestinationModal();
+  loadPublicTrips();
   initBlogEngine();
   initContactForm();
   initScrollTop();
@@ -1016,7 +1017,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNewsTicker();
   handleOpenBookLink();
   initInterstitialAd();
-  // Kick off the Firebase-backed article load immediately — no artificial delay.
+  // Kick off the Supabase-backed article load immediately — no artificial delay.
   // The grid shows a "loading" state until this resolves, then swaps in articles.
   loadBlogData();
 });
@@ -1034,7 +1035,7 @@ let currentLang = 'ar';
 // the same standard link opens a normal chat for BOTH regular WhatsApp and
 // WhatsApp Business users, on mobile and desktop.
 // --------------------------------------------------------------------------
-const RAHALA_WHATSAPP_NUMBER = '201016643479';
+let RAHALA_WHATSAPP_NUMBER = '201016643479';
 
 // Standard WhatsApp chat link. `wa.me` is the canonical, device-compatible
 // format that opens the regular chat for both WhatsApp and WhatsApp Business
@@ -1140,6 +1141,7 @@ function initLanguage() {
       renderBlogGrid(activeCat);
     }
     if (typeof renderBookBlogGrid === 'function') renderBookBlogGrid(document.querySelector('[data-book-category].active')?.dataset.bookCategory || 'all');
+    if (typeof renderPublicTrips === 'function') renderPublicTrips(publicTripsCache);
     // 7. Refresh news ticker in the selected language
     if (typeof window.__tickerLangCallback === 'function') {
       window.__tickerLangCallback(lang);
@@ -1435,10 +1437,9 @@ function initCurrentYear() {
 
 // --------------------------------------------------------------------------
 // 12b. INTERSTITIAL AD — TWO SEPARATE STAGES, NEVER SIMULTANEOUS
-// Stage 1 (Video ONLY popup): plays 30s total. First 10s are mandatory with
-// no skip/close (overlay, Escape and X are all disabled for the video modal).
-// After 10s the "Skip Ad" button appears; untouched, the video runs the full
-// 30s. Just before the image stage, the entire video modal is hidden and its
+// Stage 1 (Video ONLY popup): plays 30s total. The Supabase ad row controls when
+// skipping becomes available; untouched, the video runs the full 30s. Just
+// before the image stage, the entire video modal is hidden and its
 // video stopped.
 // Stage 2 (Image ONLY popup): launched as a brand-new popup after the video
 // modal is gone. Shows just the image for 15s; first 5s are mandatory with no
@@ -1447,31 +1448,29 @@ function initCurrentYear() {
 // The two stages never coexist on screen: Video alone -> gone -> Image alone.
 // --------------------------------------------------------------------------
 function initInterstitialAd() {
-  // ── AD TOGGLES ────────────────────────────────────────────────────────────
-  // Flip these two lines to switch a stage on or off. Nothing is deleted: the
-  // markup in index.html, the video file, and every line of the stage code stay
-  // in place, so re-enabling is just setting the flag back to true.
-  const AD_VIDEO_ENABLED = false; // Stage 1 — the mp4 advert
-  const AD_IMAGE_ENABLED = true;  // Stage 2 — the jpeg advert
-  // ───────────────────────────────────────────────────────────────────────────
+  let adVideoEnabled = false;
+  let adImageEnabled = true;
 
   const videoModal = document.getElementById('ad-modal');
   const imageModal = document.getElementById('ad-image-modal');
   if (!videoModal || !imageModal) return;
 
   const video = document.getElementById('ad-video');
+  if (video) video.preload = 'none';
   const skipBtn = document.getElementById('ad-modal-skip');
   const imgCountdownEl = document.getElementById('ad-img-countdown');
   const imgCountdownNum = document.getElementById('ad-img-countdown-num');
   const imgCloseBtn = document.getElementById('ad-img-close');
 
   const VIDEO_TOTAL_SECONDS = 30;
-  const VIDEO_SKIP_AFTER_SECONDS = 10;
+  let videoSkipAfterSeconds = 10;
   const IMAGE_TOTAL_SECONDS = 15;
   const IMAGE_CLOSE_AFTER_SECONDS = 5;
 
   let timer = null;
   let phaseTimeoutId = null;
+  let videoAd = null;
+  let imageAd = null;
   // True only once the image's mandatory 5 seconds have passed, so overlay /
   // Escape / X can dismiss. Forces viewing otherwise.
   let canDismiss = false;
@@ -1517,6 +1516,13 @@ function initInterstitialAd() {
     document.body.style.overflow = '';
   }
 
+  function finishVideoStage() {
+    hideVideoModal();
+    clearAllTimers();
+    if (video) video.pause();
+    unlockBodyScroll();
+  }
+
   // Stage 2 — Image ONLY, launched as a brand-new popup after the video modal
   // has been fully closed. Image stays 15s: 5s mandatory, then close (X).
   function startImageStage() {
@@ -1556,38 +1562,43 @@ function initInterstitialAd() {
     }, IMAGE_TOTAL_SECONDS * 1000);
   }
 
-  // Stage 1 — Video ONLY. Plays 30s; first 10s mandatory, then Skip Ad.
+  // Stage 1 — Video ONLY. Plays 30s; the configured delay controls Skip Ad.
   function openAd() {
     // Disabled stage: skip straight past it without touching the stage code.
-    if (!AD_VIDEO_ENABLED) {
-      if (AD_IMAGE_ENABLED) { startImageStage(); return; }
+    if (!adVideoEnabled) {
+      if (adImageEnabled) { startImageStage(); return; }
       unlockBodyScroll();
-      return;
-    }
-    if (!AD_IMAGE_ENABLED) {
-      // Video only: never advance to an image stage that is switched off.
-      showVideoModal();
-      if (video) video.play().catch(() => {});
       return;
     }
     clearAllTimers();
     skipBtn.hidden = true;
     imgCloseBtn.hidden = true;
     canDismiss = false;
-    if (video) { video.hidden = false; video.play().catch(() => {}); }
+    if (video) {
+      video.hidden = false;
+      video.play().catch(() => {});
+    }
     showVideoModal();
 
-    // No skip button for the first 10 seconds.
-    let remaining = VIDEO_SKIP_AFTER_SECONDS;
-    timer = setInterval(() => {
-      remaining -= 1;
-      if (remaining > 0) return;
-      clearCountdown();
+    const showSkipButton = () => {
       skipBtn.hidden = false;
-    }, 1000);
+    };
+    if (videoSkipAfterSeconds === 0) {
+      showSkipButton();
+    } else {
+      let remaining = videoSkipAfterSeconds;
+      timer = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) return;
+        clearCountdown();
+        showSkipButton();
+      }, 1000);
+    }
 
-    // Auto-advance to the image stage after the full 30 seconds.
-    phaseTimeoutId = setTimeout(startImageStage, VIDEO_TOTAL_SECONDS * 1000);
+    phaseTimeoutId = setTimeout(() => {
+      if (adImageEnabled) startImageStage();
+      else finishVideoStage();
+    }, VIDEO_TOTAL_SECONDS * 1000);
   }
 
   // Dismiss the image stage only (canDismiss is true after the 5s).
@@ -1599,7 +1610,12 @@ function initInterstitialAd() {
     if (video) video.pause();
   }
 
-  if (skipBtn) skipBtn.addEventListener('click', startImageStage);
+  if (skipBtn) {
+    skipBtn.addEventListener('click', () => {
+      if (adImageEnabled) startImageStage();
+      else finishVideoStage();
+    });
+  }
   if (imgCloseBtn) imgCloseBtn.addEventListener('click', dismissImage);
   document.getElementById('ad-image-modal-overlay')?.addEventListener('click', dismissImage);
   document.addEventListener('keydown', (e) => {
@@ -1608,21 +1624,44 @@ function initInterstitialAd() {
     }
   });
 
-  // While stage 1 is off, stop the browser downloading the file. This is a runtime
-  // setting only — the preload="auto" attribute in index.html is left untouched.
-  if (video) video.preload = AD_VIDEO_ENABLED ? 'auto' : 'none';
+  function applyRemoteAds(rows) {
+    videoAd = rows.find(row => row.type === 'video' && row.active);
+    imageAd = rows.find(row => row.type === 'image' && row.active);
+    adVideoEnabled = Boolean(videoAd);
+    adImageEnabled = Boolean(imageAd);
 
-  if (!AD_VIDEO_ENABLED && !AD_IMAGE_ENABLED) return;
+    if (videoAd) {
+      const skipAfter = Number(videoAd.skip_after_seconds);
+      videoSkipAfterSeconds = Number.isFinite(skipAfter)
+        ? Math.min(VIDEO_TOTAL_SECONDS, Math.max(0, skipAfter))
+        : videoSkipAfterSeconds;
+      video.src = videoAd.media_url;
+      video.load();
+    }
+    if (imageAd) {
+      const image = document.getElementById('ad-stage-image');
+      if (image) image.src = imageAd.media_url;
+    }
+  }
 
-  // Session guard: show the ad only once per browser tab session.
-  const SESSION_KEY = 'rahala_ad_seen_session';
-  try {
-    if (sessionStorage.getItem(SESSION_KEY)) return;
-    sessionStorage.setItem(SESSION_KEY, '1');
-  } catch (e) {}
+  const adRequest = typeof DataService !== 'undefined' && DataService.getAds
+    ? DataService.getAds()
+    : Promise.resolve(null);
+  const adTimeout = new Promise(resolve => setTimeout(() => resolve(undefined), 1500));
+  Promise.race([adRequest, adTimeout]).then(rows => {
+    if (Array.isArray(rows)) applyRemoteAds(rows);
+    if (video) video.preload = adVideoEnabled ? 'auto' : 'none';
+    if (!adVideoEnabled && !adImageEnabled) return;
 
-  // Show shortly after load so the page paints first.
-  setTimeout(openAd, 800);
+    const sessionKey = 'rahala_ad_seen_session';
+    try {
+      if (sessionStorage.getItem(sessionKey)) return;
+      sessionStorage.setItem(sessionKey, '1');
+    } catch (error) {}
+    setTimeout(openAd, 800);
+  }).catch(error => {
+    console.warn('[Ads] Could not configure interstitial ad:', error.message);
+  });
 }
 
 // --------------------------------------------------------------------------
@@ -1739,7 +1778,7 @@ function saveBatchBooks(books) {
   localStorage.setItem(batchBooksStorageKey, JSON.stringify(books || []));
 }
 
-// Default Library books — always available to every visitor, even if Firebase is off.
+// Default Library books — always available to every visitor, even if Supabase is off.
 const defaultLibraryBooks = [
   {
     id: 'book-sharh-al-ajrumiyyah',
@@ -3138,19 +3177,33 @@ function getBookBlogCategoryInfo(category, lang) {
 }
 
 let activeEncyclopediaAuthor = null;
+let supabaseBooksCache = [];
+let publicBooksLoadPromise = null;
 
 function getMergedBookList(activeCategory) {
   const historyAuthorKeys = new Set(['selim-hassan', 'will-ariel-durant']);
   const encyclopedia = getEncyclopediaBooks();
+  const books = getBookBlogPosts().slice();
+  const bookIndexes = new Map(books.map((book, index) => [book.id, index]));
+  supabaseBooksCache.forEach(book => {
+    if (!book || !book.id) return;
+    const existingIndex = bookIndexes.get(book.id);
+    if (existingIndex === undefined) {
+      bookIndexes.set(book.id, books.length);
+      books.push(book);
+    } else {
+      books[existingIndex] = Object.assign({}, books[existingIndex], book);
+    }
+  });
   if (activeCategory === 'all') {
-    return getBookBlogPosts().concat(encyclopedia);
+    return books.concat(encyclopedia);
   }
   if (activeCategory === 'history') {
-    return getBookBlogPosts()
+    return books
       .filter(post => post.category === 'history')
       .concat(encyclopedia.filter(b => historyAuthorKeys.has(b.authorKey)));
   }
-  return getBookBlogPosts().filter(post => post.category === activeCategory);
+  return books.filter(post => post.category === activeCategory);
 }
 
 function renderBookBlogGrid(activeCategory = 'all') {
@@ -3167,23 +3220,16 @@ function renderBookBlogGrid(activeCategory = 'all') {
   }
   const localBooks = getMergedBookList(activeCategory);
   renderBookBlogCards(container, localBooks, isAr);
-  if (typeof DataService !== 'undefined' &&
-      ((DataService.isDbReady && DataService.isDbReady()) ||
-       (DataService.isReady && DataService.isReady()))) {
-    DataService.getPublishedBooks().then(firebaseBooks => {
-      const current = getBookBlogPosts();
-      const localIds = new Set(current.map(b => b.id));
-      // Only allow Firebase books whose id matches a default Library book; all other
-      // previously published books are intentionally excluded from the public Library.
-      const allowedDefaultIds = new Set(defaultLibraryBooks.map(b => b && b.id));
-      const extra = firebaseBooks.filter(b => b && allowedDefaultIds.has(b.id) && !localIds.has(b.id));
-      if (extra.length) {
-        const all = [...current, ...extra];
-        saveBookBlogPosts(all);
-        const posts = getMergedBookList(activeCategory);
-        renderBookBlogCards(container, posts, isAr);
+  if (!publicBooksLoadPromise && typeof DataService !== 'undefined' && DataService.getPublishedBooks) {
+    publicBooksLoadPromise = DataService.getPublishedBooks().then(books => {
+      if (Array.isArray(books)) {
+        supabaseBooksCache = books;
+        const selected = document.querySelector('[data-book-category].active')?.dataset.bookCategory || activeCategory;
+        renderBookBlogGrid(selected);
       }
-    }).catch(() => {});
+    }).catch(error => {
+      console.warn('[Books] Could not load published books:', error.message);
+    });
   }
 }
 
@@ -3341,12 +3387,10 @@ function formatArticleDate(dateStr, lang) {
   }
 }
 
-// Approved Facebook articles merged with defaults for the public pages.
-// Never auto-published; only entries with status==='published' (set manually in
-// the admin panel) are shown. Reads from Firebase with a local cache fallback.
+// Retained local cache for Facebook articles from the legacy importer.
 let fbPublishedPostsCache = [];
 
-// Tracks whether the Firebase-backed articles are still loading, finished loading,
+// Tracks whether the remote articles are still loading, finished loading,
 // or failed. The grid uses this to distinguish "still loading" from a genuinely
 // empty category, so it never flashes "No articles found" while data is in flight.
 let blogDataState = 'loading'; // 'loading' | 'ready' | 'error'
@@ -3359,7 +3403,7 @@ function currentBlogCategory() {
 }
 
 // Paint the previous visit's articles straight from localStorage so returning
-// visitors see content instantly, before Firebase answers. loadBlogData() then
+// visitors see content instantly, before Supabase answers. loadBlogData() then
 // replaces them with the fresh copy.
 function seedBlogCachesFromLocal() {
   try {
@@ -3398,11 +3442,10 @@ function getMergedBlogPosts() {
   const seen = new Set(defaults.map(p => p.id));
   const merged = defaults.slice();
   fbArticles.forEach(a => { if (!seen.has(a.id)) { merged.push(a); seen.add(a.id); } });
-  // Articles imported from the "post fas" folder. Already in site shape, and their
-  // date is the original publication date supplied by the author.
+  // Supabase and legacy "post fas" records are already normalized to site shape.
   fasPostsCache.forEach(a => {
-    if (!a || !a.id || seen.has(a.id)) return;
-    merged.push({
+    if (!a || !a.id) return;
+    const article = {
       id: a.id,
       category: a.category || 'ancient',
       date: a.date || '',
@@ -3418,8 +3461,11 @@ function getMergedBlogPosts() {
       excerptEn: a.excerptEn || a.excerptAr || '',
       contentAr: a.contentAr || '',
       contentEn: a.contentEn || a.contentAr || '',
-      source: 'post-fas'
-    });
+      source: a.source || 'post-fas'
+    };
+    const existingIndex = merged.findIndex(post => post.id === article.id);
+    if (existingIndex >= 0) merged[existingIndex] = Object.assign({}, merged[existingIndex], article);
+    else merged.push(article);
     seen.add(a.id);
   });
   // Newest first, so a freshly imported article lands at the top of the grid and
@@ -3428,11 +3474,10 @@ function getMergedBlogPosts() {
   return merged;
 }
 
-// Articles from the "post fas" folder, stored in Firebase by
-// scripts/import-fas-posts.js. Public for every visitor, with a local cache fallback.
+// Public Supabase posts, with a local cache fallback.
 let fasPostsCache = [];
 
-// Wait until DataService.init() has settled (success OR failure). Falls back to
+// Wait until DataService initialization has settled (success OR failure). Falls back to
 // the old isReady() check for older cached copies of dataService.js, and gives up
 // after maxMs so a hung network never leaves the grid stuck on "Loading".
 function waitForDataService(maxMs) {
@@ -3472,8 +3517,8 @@ async function loadFbPublishedPosts() {
   if (Array.isArray(posts)) fbPublishedPostsCache = posts;
 }
 
-// Single entry point for the Firebase-backed articles. It shows the loading state,
-// waits for Firebase, loads both sources, then flips to ready/error and re-renders
+// Single entry point for Supabase-backed articles. It shows the loading state,
+// waits for Supabase, loads both sources, then flips to ready/error and re-renders
 // exactly once. Repeated calls reuse the same in-flight promise (no duplicate reads).
 let blogLoadPromise = null;
 async function loadBlogData() {
@@ -3486,7 +3531,7 @@ async function loadBlogData() {
 
     const hasCached = (Array.isArray(fasPostsCache) && fasPostsCache.length > 0) ||
                       (Array.isArray(fbPublishedPostsCache) && fbPublishedPostsCache.length > 0);
-    // Only treat this as a hard failure when Firebase never became usable AND we
+    // Only treat this as a hard failure when Supabase never became usable AND we
     // have nothing cached to show. Otherwise we consider the data loaded (possibly
     // empty), which is what lets the UI show the real empty state.
     blogDataState = (!readyReached && !hasCached) ? 'error' : 'ready';
@@ -4150,14 +4195,29 @@ const defaultTickerItems = [
   { id: 'tick-7', textAr: 'نحن نؤمن أن السفر جسرٌ معرفي يربطك بأعماق الحضارة المصرية', textEn: 'We believe travel is a bridge connecting you to the depths of Egyptian civilization', badgeAr: '', badgeEn: '', badgeType: '', enabled: true },
   { id: 'tick-8', textAr: 'تأسست رحّالة عبر التاريخ في سبتمبر 2023 بشغف أصيل للتراث', textEn: 'Rahala Through History was founded in September 2023 with genuine heritage passion', badgeAr: '', badgeEn: '', badgeType: '', enabled: true },
 ];
-function getTickerItems() { const saved = localStorage.getItem(tickerStorageKey); if (saved) return JSON.parse(saved); localStorage.setItem(tickerStorageKey, JSON.stringify(defaultTickerItems)); return defaultTickerItems.map(i => ({ ...i })); }
-function saveTickerItems(items) { localStorage.setItem(tickerStorageKey, JSON.stringify(items)); }
+function getTickerItems() {
+  try {
+    const saved = localStorage.getItem(tickerStorageKey);
+    if (saved) {
+      const items = JSON.parse(saved);
+      if (Array.isArray(items)) return items;
+    }
+  } catch (error) {
+    console.warn('[Ticker] Could not read cached ticker items:', error.message);
+  }
+  return defaultTickerItems.map(item => ({ ...item }));
+}
+function saveTickerItems(items) {
+  try { localStorage.setItem(tickerStorageKey, JSON.stringify(items)); }
+  catch (error) { console.warn('[Ticker] Could not update cached ticker items:', error.message); }
+}
 
 function initNewsTicker() {
   const ticker = document.getElementById('news-ticker');
   const track  = document.getElementById('ticker-track');
   const closeBtn = document.getElementById('ticker-close');
   if (!ticker || !track || !closeBtn) return;
+  let tickerItems = getTickerItems();
 
   // Check if dismissed in this session
   if (sessionStorage.getItem('rahala_ticker_dismissed') === '1') {
@@ -4167,23 +4227,39 @@ function initNewsTicker() {
   }
 
   function getVisibleItems(lang) {
-    const items = getTickerItems();
-    return items.filter(i => i.enabled).map(i => ({
+    return tickerItems.filter(i => i.enabled).map(i => ({
       text: lang === 'en' ? i.textEn : i.textAr,
       badge: lang === 'en' ? (i.badgeEn || null) : (i.badgeAr || null),
       badgeType: i.badgeType || undefined,
+      link: i.link || '',
       isNew: i.badgeType === 'new',
     }));
+  }
+
+  function safeTickerLink(value) {
+    if (!value) return '';
+    try {
+      const url = new URL(value, window.location.href);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+    } catch (error) {
+      return '';
+    }
   }
 
   function buildItems(lang) {
     const items = getVisibleItems(lang);
     return items.map(item => {
+      const badgeType = /^[a-z0-9_-]+$/i.test(item.badgeType || '') ? item.badgeType : '';
       const badgeHtml = item.badge
-        ? `<span class="ticker__item-badge ticker__item-badge--${item.badgeType || ''}">${item.badge}</span>`
+        ? `<span class="ticker__item-badge ticker__item-badge--${badgeType}">${escapeContentHtml(item.badge)}</span>`
         : '';
       const newClass = item.isNew ? ' ticker__item--new' : '';
-      return `<span class="ticker__item${newClass}">${badgeHtml}<span class="ticker__item-dot"></span><span>${item.text}</span></span>`;
+      const text = escapeContentHtml(item.text);
+      const link = safeTickerLink(item.link);
+      const content = link
+        ? `<a href="${escapeContentHtml(link)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">${text}</a>`
+        : text;
+      return `<span class="ticker__item${newClass}">${badgeHtml}<span class="ticker__item-dot"></span><span>${content}</span></span>`;
     }).join('');
   }
 
@@ -4195,10 +4271,61 @@ function initNewsTicker() {
   renderTicker(currentLang);
   window.__tickerLangCallback = renderTicker;
 
+  if (typeof DataService !== 'undefined' && DataService.getTickerItems) {
+    DataService.getTickerItems().then(items => {
+      if (!Array.isArray(items)) return;
+      tickerItems = items;
+      saveTickerItems(items);
+      renderTicker(currentLang);
+    }).catch(error => {
+      console.warn('[Ticker] Could not load published ticker items:', error.message);
+    });
+  }
+
   closeBtn.addEventListener('click', () => {
     ticker.classList.add('is-hidden');
     document.body.classList.add('ticker-dismissed');
     sessionStorage.setItem('rahala_ticker_dismissed', '1');
+  });
+}
+
+let publicTripsCache = [];
+let publicTripsLoadPromise = null;
+
+function renderPublicTrips(trips) {
+  const grid = document.querySelector('#experiences .experiences__grid');
+  if (!grid) return;
+  grid.querySelectorAll('[data-supabase-trip]').forEach(card => card.remove());
+  if (!Array.isArray(trips) || trips.length === 0) return;
+
+  const cards = trips.map(trip => {
+    const title = currentLang === 'en' ? (trip.titleEn || trip.titleAr) : trip.titleAr;
+    const description = currentLang === 'en' ? (trip.descEn || trip.descAr) : trip.descAr;
+    let imageUrl = '';
+    try {
+      const url = new URL(trip.img || '', window.location.href);
+      if (url.protocol === 'http:' || url.protocol === 'https:') imageUrl = url.href;
+    } catch (error) {}
+    const icon = imageUrl
+      ? `<img src="${escapeContentHtml(imageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-7-11a7 7 0 0 1 14 0c0 6.5-7 11-7 11z"/><circle cx="12" cy="10" r="2"/></svg>';
+    return `<article class="exp-card" data-supabase-trip="${escapeContentHtml(trip.id)}">
+      <div class="exp-card__icon">${icon}</div>
+      <h3 class="exp-card__title">${escapeContentHtml(title)}</h3>
+      <p class="exp-card__desc">${escapeContentHtml(description)}</p>
+    </article>`;
+  }).join('');
+  grid.insertAdjacentHTML('beforeend', cards);
+}
+
+function loadPublicTrips() {
+  if (publicTripsLoadPromise || typeof DataService === 'undefined' || !DataService.getTrips) return;
+  publicTripsLoadPromise = DataService.getTrips().then(trips => {
+    if (!Array.isArray(trips)) return;
+    publicTripsCache = trips;
+    renderPublicTrips(publicTripsCache);
+  }).catch(error => {
+    console.warn('[Trips] Could not load published trips:', error.message);
   });
 }
 
@@ -4259,9 +4386,10 @@ function initImageUpload(inputId, previewId, onChange) {
 }
 
 // --------------------------------------------------------------------------
-// 22. LOCAL ADMIN CONTENT DASHBOARD
+// 22. SITE SETTINGS & CONTENT OVERRIDES
 // --------------------------------------------------------------------------
 const siteSettingsKey = 'rahala_site_settings';
+let siteSettingsLoadPromise = null;
 
 function getSiteSettings() {
   try { return JSON.parse(localStorage.getItem(siteSettingsKey)) || { translations: {}, destinations: {}, images: {} }; }
@@ -4269,25 +4397,109 @@ function getSiteSettings() {
 }
 
 function applySiteSettings() {
-  const settings = getSiteSettings();
+  const localSettings = getSiteSettings();
+  applySiteSettingsData(localSettings);
+  if (typeof DataService === 'undefined' || !DataService.getSiteSettings || siteSettingsLoadPromise) return;
+
+  siteSettingsLoadPromise = Promise.all([
+    DataService.getSiteSettings(),
+    DataService.getDestinations ? DataService.getDestinations() : Promise.resolve(null)
+  ]).then(([remoteSettings, remoteDestinations]) => {
+    const settings = {
+      ...localSettings,
+      ...remoteSettings,
+      translations: { ...(localSettings.translations || {}), ...(remoteSettings.translations || {}) },
+      destinations: {
+        ...(localSettings.destinations || {}),
+        ...(remoteSettings.destinations || {}),
+        ...(remoteDestinations || {})
+      },
+      images: { ...(localSettings.images || {}), ...(remoteSettings.images || {}) },
+      sectionVisibility: {
+        ...(localSettings.sectionVisibility || {}),
+        ...(remoteSettings.sectionVisibility || {})
+      }
+    };
+    applySiteSettingsData(settings);
+    if (typeof window.__setLanguage === 'function') window.__setLanguage(currentLang);
+  }).catch(error => {
+    console.warn('[Settings] Could not load published settings:', error.message);
+  });
+}
+
+function applySiteSettingsData(settings) {
   Object.keys(settings.translations || {}).forEach(key => {
     const [lang, translationKey] = key.split(':');
-    if (translations[lang] && translationKey) translations[lang][translationKey] = settings.translations[key];
+    if (translations[lang] && translationKey && typeof settings.translations[key] === 'string') {
+      translations[lang][translationKey] = settings.translations[key];
+    }
   });
   Object.keys(settings.destinations || {}).forEach(id => {
     if (!destinationDetails[id]) return;
-    Object.assign(destinationDetails[id], settings.destinations[id]);
-    const card = document.querySelector(`[data-dest-id="${id}"]`);
+    const override = settings.destinations[id] || {};
+    const normalized = {
+      titleAr: override.titleAr || override.title_ar,
+      titleEn: override.titleEn || override.title_en,
+      descAr: override.descAr || override.description_ar,
+      descEn: override.descEn || override.description_en,
+      tagAr: override.tagAr || override.tag_ar,
+      tagEn: override.tagEn || override.tag_en,
+      img: override.img || override.image_url,
+      highlightsAr: override.highlightsAr || override.highlights,
+      highlightsEn: override.highlightsEn || override.highlights
+    };
+    Object.keys(normalized).forEach(key => {
+      if (normalized[key] === undefined || normalized[key] === null) delete normalized[key];
+    });
+    Object.assign(destinationDetails[id], normalized);
+    const card = Array.from(document.querySelectorAll('[data-dest-id]'))
+      .find(element => element.getAttribute('data-dest-id') === id);
     if (card) {
       const titleKey = card.querySelector('.dest-card__title')?.dataset.i18n;
       const descKey = card.querySelector('.dest-card__desc')?.dataset.i18n;
       const tagKey = card.querySelector('.dest-card__tag')?.dataset.i18n;
-      if (titleKey) { translations.ar[titleKey] = settings.destinations[id].titleAr; translations.en[titleKey] = settings.destinations[id].titleEn; }
-      if (descKey) { translations.ar[descKey] = settings.destinations[id].descAr; translations.en[descKey] = settings.destinations[id].descEn; }
-      if (tagKey) { translations.ar[tagKey] = settings.destinations[id].tagAr; translations.en[tagKey] = settings.destinations[id].tagEn; }
+      if (titleKey) {
+        if (typeof normalized.titleAr === 'string') translations.ar[titleKey] = normalized.titleAr;
+        if (typeof normalized.titleEn === 'string') translations.en[titleKey] = normalized.titleEn;
+      }
+      if (descKey) {
+        if (typeof normalized.descAr === 'string') translations.ar[descKey] = normalized.descAr;
+        if (typeof normalized.descEn === 'string') translations.en[descKey] = normalized.descEn;
+      }
+      if (tagKey) {
+        if (typeof normalized.tagAr === 'string') translations.ar[tagKey] = normalized.tagAr;
+        if (typeof normalized.tagEn === 'string') translations.en[tagKey] = normalized.tagEn;
+      }
     }
   });
   applyImageSettings(settings.images || {});
+  Object.entries(settings.destinations || {}).forEach(([id, override]) => {
+    const imageUrl = override && (override.img || override.image_url);
+    if (imageUrl) applyImageSettings({ [`destination:${id}`]: imageUrl });
+  });
+  applySectionVisibility(settings.sectionVisibility || settings.sections);
+  applyWhatsAppNumber(settings.whatsappNumber || settings.whatsapp_number);
+}
+
+function applySectionVisibility(visibility) {
+  if (!visibility || typeof visibility !== 'object') return;
+  Object.entries(visibility).forEach(([id, isVisible]) => {
+    const section = document.getElementById(id);
+    if (section && typeof isVisible === 'boolean') section.hidden = !isVisible;
+  });
+}
+
+function applyWhatsAppNumber(value) {
+  if (typeof value !== 'string') return;
+  const number = value.replace(/\D/g, '');
+  if (number.length < 8 || number.length > 15) return;
+  RAHALA_WHATSAPP_NUMBER = number;
+  document.querySelectorAll('a[href*="wa.me/"]').forEach(link => {
+    let message = '';
+    try { message = new URL(link.href).searchParams.get('text') || ''; }
+    catch (error) {}
+    link.href = buildWhatsAppLink(message);
+  });
 }
 
 function applyImageSettings(images) {
