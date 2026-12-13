@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <script>
+    if (location.hostname.endsWith("github.io")) {
+      const path = location.pathname.replace(/^\/Rahala-travel(?=\/|$)/, "") || "/";
+      location.replace("https://rahala-travel.vercel.app" + path + location.search + location.hash);
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0e17">
+  <title data-i18n="trips_page_title">كل الرحلات | رحالة عبر التاريخ</title>
+  <meta name="description" content="اكتشف الرحلات والتجارب المنشورة من رحّالة عبر التاريخ." data-i18n-attr="content:trips_meta_description">
+  <link rel="canonical" href="https://rahala-travel.vercel.app/trips.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="رحالة عبر التاريخ">
+  <meta property="og:url" content="https://rahala-travel.vercel.app/trips.html">
+  <meta property="og:title" content="كل الرحلات | رحالة عبر التاريخ" data-i18n-attr="content:trips_page_title">
+  <meta property="og:description" content="اكتشف الرحلات والتجارب المنشورة من رحّالة عبر التاريخ." data-i18n-attr="content:trips_meta_description">
+  <meta property="og:image" content="https://rahala-travel.vercel.app/images/logo.jpg">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
+  <link rel="icon" type="image/x-icon" sizes="48x48" href="favicon.ico">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body data-content-page="trips" data-page-title-key="trips_page_title">
+  <div class="ambient-glow glow-1" aria-hidden="true"></div>
+  <div class="ambient-glow glow-2" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div data-page-shell="header"></div>
+  <div data-page-shell="ticker"></div>
+  <main class="content-page-main">
+    <div class="container">
+      <a class="content-page__back" href="index.html" data-i18n="content_back_home">العودة إلى الرئيسية</a>
+      <section class="section blog-section content-page-section" id="trips-page">
+        <div class="section-header text-center" data-reveal="fade-up">
+          <div class="section-tag" data-i18n="home_trips_tag">رحلات وتجارب رحّالة</div>
+          <h1 class="section-title" data-i18n="trips_page_heading">رحلات وتجارب رحّالة</h1>
+        </div>
+        <div class="trip-list-grid" id="trips-page-grid"><p class="content-empty" data-i18n="content_loading">جاري تحميل المحتوى...</p></div>
+      </section>
+    </div>
+  </main>
+  <div data-page-shell="footer"></div>
+  <div data-page-shell="modals"></div>
+  <script src="js/content-page-shell.js?v=1"></script>
+  <script src="js/supabase-config.js?v=1"></script>
+  <script src="js/dataService.js?v=7"></script>
+  <script src="js/script.js?v=8"></script>
+</body>
+</html>

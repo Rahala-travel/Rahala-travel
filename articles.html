@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <script>
+    if (location.hostname.endsWith("github.io")) {
+      const path = location.pathname.replace(/^\/Rahala-travel(?=\/|$)/, "") || "/";
+      location.replace("https://rahala-travel.vercel.app" + path + location.search + location.hash);
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0e17">
+  <title data-i18n="articles_page_title">كل المقالات | رحالة عبر التاريخ</title>
+  <meta name="description" content="تصفح مقالات رحّالة عبر التاريخ وابحث حسب التصنيف." data-i18n-attr="content:articles_meta_description">
+  <link rel="canonical" href="https://rahala-travel.vercel.app/articles.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="رحالة عبر التاريخ">
+  <meta property="og:url" content="https://rahala-travel.vercel.app/articles.html">
+  <meta property="og:title" content="كل المقالات | رحالة عبر التاريخ" data-i18n-attr="content:articles_page_title">
+  <meta property="og:description" content="تصفح مقالات رحّالة عبر التاريخ وابحث حسب التصنيف." data-i18n-attr="content:articles_meta_description">
+  <meta property="og:image" content="https://rahala-travel.vercel.app/images/logo.jpg">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
+  <link rel="icon" type="image/x-icon" sizes="48x48" href="favicon.ico">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body data-content-page="articles" data-page-title-key="articles_page_title">
+  <div class="ambient-glow glow-1" aria-hidden="true"></div>
+  <div class="ambient-glow glow-2" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div data-page-shell="header"></div>
+  <div data-page-shell="ticker"></div>
+  <main class="content-page-main">
+    <div class="container">
+      <a class="content-page__back" href="index.html" data-i18n="content_back_home">العودة إلى الرئيسية</a>
+      <section class="section blog-section content-page-section" id="blog">
+        <div class="section-header text-center" data-reveal="fade-up">
+          <div class="section-tag" data-i18n="blog_tag">مقالات التراث والتوعية الأثرية</div>
+          <h1 class="section-title" data-i18n="blog_title">مقالات رحّالة عبر التاريخ</h1>
+          <p class="section-subtitle" data-i18n="blog_subtitle">موسوعة مقالات متخصصة مصنفة عبر عصور رئيسية وتصنيفات لغوية ترسم ملامح الهوية والتاريخ المصري والأوروبي.</p>
+        </div>
+        <div class="blog-controls content-page-controls" data-reveal="fade-up">
+          <div class="blog-filters">
+            <button type="button" class="blog-filter-btn active" data-blog-category="all"><span class="filter-dot"></span><span data-i18n="cat_all">جميع المقالات</span></button>
+            <button type="button" class="blog-filter-btn" data-blog-category="ancient"><span class="filter-icon">🏛️</span><span data-i18n="cat_ancient">تاريخ مصري قديم</span></button>
+            <button type="button" class="blog-filter-btn" data-blog-category="islamic"><span class="filter-icon">🕌</span><span data-i18n="cat_islamic">تاريخ اسلامي</span></button>
+            <button type="button" class="blog-filter-btn" data-blog-category="coptic"><span class="filter-icon">⛪</span><span data-i18n="cat_coptic">تاريخ قبطي</span></button>
+            <button type="button" class="blog-filter-btn" data-blog-category="modern"><span class="filter-icon">🏙️</span><span data-i18n="cat_modern">تاريخ الحديث و المعاصر</span></button>
+            <button type="button" class="blog-filter-btn" data-blog-category="europe"><span class="filter-icon">🏰</span><span data-i18n="cat_europe">تاريخ أوروبا</span></button>
+            <button type="button" class="blog-filter-btn" data-blog-category="language"><span class="filter-icon">🗣️</span><span data-i18n="cat_language">مقالات اللغة</span></button>
+          </div>
+          <label class="content-search"><span class="sr-only" data-i18n="content_search_label">بحث في المقالات</span><input id="content-search" type="search" data-i18n-attr="placeholder:content_search_placeholder" placeholder="ابحث بالعنوان أو المحتوى..."></label>
+        </div>
+        <div class="blog__grid" id="blog-grid"></div>
+        <div class="content-page__more"><button type="button" class="btn btn--secondary" id="articles-load-more" hidden data-i18n="content_load_more">عرض المزيد</button></div>
+      </section>
+    </div>
+  </main>
+  <div data-page-shell="footer"></div>
+  <div data-page-shell="modals"></div>
+  <script src="js/content-page-shell.js?v=1"></script>
+  <script src="js/supabase-config.js?v=1"></script>
+  <script src="js/dataService.js?v=7"></script>
+  <script src="js/script.js?v=8"></script>
+</body>
+</html>
